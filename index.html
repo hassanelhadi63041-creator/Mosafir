@@ -47,12 +47,13 @@ dialog{width:min(95%,520px);border:0;border-radius:16px}dialog .on{background:#1
 <div class="g"><div class="total in"><span>إجمالي الدخول<small>ENTREE</small></span><b id="nEn">0</b></div><div class="total ex"><span>إجمالي الخروج<small>SORTIE</small></span><b id="nSo">0</b></div></div>
 <div class="box tabs g"><button id="t-entree"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h5v18h-5M3 12h12M11 8l4 4-4 4"/></svg>الدخول (ENTREE)</button><button id="t-sortie"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 3H4v18h5M9 12h12M17 8l4 4-4 4"/></svg>الخروج (SORTIE)</button></div>
 <div class="box"><h2><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7V3h4M17 3h4v4M21 17v4h-4M7 21H3v-4M8 12h8"/></svg>استخراج البيانات من صورة (AI)</h2>
-<select id="kind"><option value="passport">جواز سفر (Passport)</option><option value="carte_grise">بطاقة رمادية (Carte grise)</option><option value="list">قائمة مسافرين (Liste)</option></select>
 <div class="g"><label class="btn big cam"><svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7h4l2-3h6l2 3h4v13H3zM15.5 13a3.5 3.5 0 1 1-7 0 3.5 3.5 0 0 1 7 0"/></svg>التقاط بالكاميرا<input type="file" accept="image/*" capture="environment" hidden class="img"></label>
 <label class="btn big"><svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4H4v16h16v-8M4 17l5-5 7 8M18 2v6M15 5h6"/></svg>رفع من المعرض<input type="file" accept="image/*" multiple hidden class="img"></label></div>
 <p id="msg" role="status"></p>
+<button id="galCard" style="width:100%">📇 صور البطاقة من المعرض (قبل رفع الأشخاص)</button><input type="file" id="galCardIn" accept="image/*" multiple hidden>
 <progress id="prog" max="1" value="0" style="width:100%;height:18px" hidden></progress>
 <div id="fails"></div>
+<input id="q" type="search" placeholder="🔍 بحث: اسم، رقم، مركبة، جنسية" style="width:100%;min-height:44px">
 <button id="retry" style="width:100%" hidden>إعادة محاولة الصور الفاشلة</button>
 <button id="add" class="dash"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0M2 21c0-8 14-8 14 0M19 7v6M16 10h6"/></svg>إضافة مسافر يدوياً</button></div>
 <button id="stats" style="width:100%">📊 الإحصائيات</button>
@@ -67,9 +68,18 @@ dialog{width:min(95%,520px);border:0;border-radius:16px}dialog .on{background:#1
 #camDlg #shot{width:84px;height:84px;border-radius:50%;background:#fff;border:6px solid #999;padding:0}
 #camDlg #shot:active{background:#bbb}
 #camDlg #done{background:#1F6E43;border-color:#1F6E43;font-weight:bold}
+body[data-tab=sortie] header,body[data-tab=sortie] .cam,body[data-tab=sortie] #saveBtn,body[data-tab=sortie] #t-sortie.on{background:#B4530A}
+body[data-tab=entree] header,body[data-tab=entree] .cam,body[data-tab=entree] #saveBtn{background:#1F6E43}
+body[data-tab=sortie] progress{accent-color:#B4530A}body[data-tab=entree] progress{accent-color:#1F6E43}
+body[data-tab=sortie] #camDlg{border:6px solid #B4530A}body[data-tab=entree] #camDlg{border:6px solid #1F6E43}
+#stBody .k{display:inline-block;width:46%;margin:2%;padding:10px 0;text-align:center;border-radius:14px;background:#1B365D;color:#fff}#stBody .k b{display:block;font-size:28px}
+#stBody table{width:100%;border-collapse:collapse;margin-top:12px;font-size:13px}#stBody td{padding:7px 5px;text-align:center;border-bottom:1px solid #ddd}
+#stBody td:first-child{text-align:left}#stBody tr:nth-child(even){background:#f1f5f9}#stBody tr.h{background:#1B365D;color:#fff;font-weight:bold}
+#stBody td:nth-child(2){color:#1F6E43;font-weight:bold}#stBody td:nth-child(3){color:#B4530A;font-weight:bold}#stBody tr.h td{color:#fff}
 </style>
 <dialog id="camDlg"><div class="top"><button id="cancel">✕</button><span>السائق ← البطاقة ← الركاب</span><button id="torch" hidden>🔦</button></div>
 <video id="video" autoplay playsinline muted></video>
+<div style="text-align:center"><b id="camTab"></b><progress id="camProg" max="1" value="0" style="width:90%;height:14px" hidden></progress><div id="camMsg" style="font-size:13px"></div><button id="cardBtn">📇 البطاقة</button></div>
 <div style="text-align:center;padding:6px">الصور الملتقطة: <b id="nShot" style="font-size:22px">0</b></div>
 <div class="ctl"><button id="undo">↩ حذف الأخيرة</button><button id="shot" aria-label="التقاط"></button><button id="done">✓ تم</button></div></dialog>
 <details class="box" id="settings"><summary>الإعدادات والنسخ الاحتياطي</summary>
@@ -105,8 +115,10 @@ function draw(){
  $('nEn').textContent=data.entree.length;$('nSo').textContent=data.sortie.length;
  $('title').textContent=`قائمة مسافرين ${tab==='entree'?'الدخول':'الخروج'} (${data[tab].length})`;
  for(const t of ['entree','sortie'])$('t-'+t).className=t===tab?'on':'';
- const blocks=[];data[tab].forEach((r,i)=>{const h=`<div class="card" dir="ltr" style="${!r.pass||noPlate(r)?'background:#FFF3B0':''}"><b>${i+1}. ${esc(r.nom)}</b><br>${esc([r.nat,r.pass,r.valable,r.adm,r.transport].filter(Boolean).join(' | '))}${!r.pass?'<br>⚠️ رقم الجواز فارغ':''}${noPlate(r)?'<br>⚠️ رقم المركبة فارغ':''}<br><button data-e="${i}">تعديل</button> <button data-d="${i}">حذف</button> <button data-m="${i}">⇄ المسافر</button>${r.gid&&data[tab].filter(x=>x.gid===r.gid).length>1?` <button data-g="${i}">⇄ مع المركبة ومن معها</button>`:''}</div>`;
-  const last=blocks[blocks.length-1];if(r.gid&&last&&last.gid===r.gid)last.h+=h;else blocks.push({gid:r.gid,h})});
+ const card=(r,i,t,found)=>{const many=r.gid&&data[t].filter(x=>x.gid===r.gid).length>1,d=`data-t="${t}"`;return `<div class="card" dir="ltr" style="${!r.pass||noPlate(r)?'background:#FFF3B0':''}">${found?`<b style="color:${t==='entree'?'#1F6E43':'#B4530A'}">${t.toUpperCase()}</b><br>`:''}<b>${i+1}. ${esc(r.nom)}</b><br>${esc([r.nat,r.pass,r.valable,r.adm,r.transport].filter(Boolean).join(' | '))}${!r.pass?'<br>⚠️ رقم الجواز فارغ':''}${noPlate(r)?'<br>⚠️ رقم المركبة فارغ':''}<br><button ${d} data-e="${i}">تعديل</button> <button ${d} data-d="${i}">حذف</button> <button ${d} data-m="${i}">⇄ المسافر</button> <button ${d} data-c="${i}">⧉ نسخ المسافر</button>${many?` <button ${d} data-g="${i}">⇄ مع المركبة ومن معها</button> <button ${d} data-cg="${i}">⧉ نسخ مع المركبة ومن معها</button>`:''}</div>`};
+ document.body.dataset.tab=tab;const q=$('q').value.trim().toUpperCase();
+ if(q){const out=[];for(const t of ['entree','sortie'])data[t].forEach((r,i)=>{if([r.nom,r.nat,r.pass,r.transport].join(' ').toUpperCase().includes(q))out.push(card(r,i,t,true))});$('list').innerHTML=out.join('')||'<p>لا توجد نتائج.</p>';return}
+ const blocks=[];data[tab].forEach((r,i)=>{const h=card(r,i,tab),last=blocks[blocks.length-1];if(r.gid&&last&&last.gid===r.gid)last.h+=h;else blocks.push({gid:r.gid,h})});
  $('list').innerHTML=blocks.reverse().map(b=>b.h).join('')||'<p>لا يوجد مسافرون بعد.</p>'}
 function open(r,i){edit=i;for(const [k] of F)$('form').elements[k].value=r[k]||'';$('dlg').returnValue='';$('dlg').showModal()}
 $('form').onsubmit=e=>{if(e.submitter?.value!=='ok')return;
@@ -115,28 +127,35 @@ $('form').onsubmit=e=>{if(e.submitter?.value!=='ok')return;
  if(edit<0)data[tab].push(r);else Object.assign(data[tab][edit],r);save();say('تم الحفظ.');draw()};
 $('add').onclick=()=>open({transport:'A PIEDS'},-1);
 for(const t of ['entree','sortie'])$('t-'+t).onclick=()=>{tab=t;draw()};
-function move(i,whole){if(busy)return say('انتظر انتهاء القراءة.');
+function move(i,whole,copy){if(busy&&!copy)return say('انتظر انتهاء القراءة.');
  const from=tab,to=from==='entree'?'sortie':'entree',r=data[from][i],group=r.gid?data[from].filter(x=>x.gid===r.gid):[r];
  const rows=whole?group:[r],rest=group.filter(x=>!rows.includes(x)),name=to==='entree'?'الدخول':'الخروج';
  const dup=rows.find(x=>x.pass&&data[to].some(y=>y.pass===x.pass));
  if(dup)return alert(`${dup.nom} موجود من قبل في قائمة ${name}.`);
- const orphan=rest.length&&/^(VL|MOTO)( |$)/.test(r.transport);
- if(!confirm(`تحويل ${whole?rows.length+' مسافرين مع المركبة':r.nom} إلى ${name}؟${orphan?' المركبة تنتقل معه، والباقون يصبحون راجلين.':''}`))return;
- if(!whole&&rest.length){delete r.gid;if(!r.transport)r.transport='A PIEDS';if(orphan)rest.forEach(x=>x.transport=x.transport||'A PIEDS')}
- data[from]=data[from].filter(x=>!rows.includes(x));data[to].push(...rows);save();draw();say(`تم التحويل إلى ${name}.`)}
+ const orphan=!copy&&rest.length&&/^(VL|MOTO)( |$)/.test(r.transport);
+ if(!confirm(`${copy?'نسخ':'تحويل'} ${whole?rows.length+' مسافرين مع المركبة':r.nom} إلى ${name}؟${orphan?' المركبة تنتقل معه، والباقون يصبحون راجلين.':''}`))return;
+ const out=copy?rows.map(x=>({...x})):rows;
+ if(whole){const id=Date.now();out.forEach(x=>{if(copy&&x.gid)x.gid=id})}else if(group.length>1){delete out[0].gid;out[0].transport=out[0].transport||'A PIEDS'}
+ if(orphan&&!whole)rest.forEach(x=>x.transport=x.transport||'A PIEDS');
+ if(!copy)data[from]=data[from].filter(x=>!rows.includes(x));
+ data[to].push(...out);save();draw();say(`تم ${copy?'النسخ':'التحويل'} إلى ${name}.`)}
+$('list').addEventListener('click',e=>{const t=e.target.dataset.t;if(t&&t!==tab){tab=t;$('t-'+t).click()}},true);
+$('q').oninput=()=>draw();
 $('list').onclick=e=>{const d=e.target.dataset;
  if(d.m)move(+d.m,false);
- if(d.g)move(+d.g,true);
+ if(d.g)move(+d.g,true);if(d.c)move(+d.c,false,true);if(d.cg)move(+d.cg,true,true);
  if(d.e)open(data[tab][d.e],+d.e);
  if(d.d&&confirm('حذف هذا القيد؟')){data[tab].splice(+d.d,1);save();draw()}};
-async function shrink(file){const img=await createImageBitmap(file),s=Math.min(1,2200/Math.max(img.width,img.height)),c=document.createElement('canvas');
+async function shrink(file){const img=await createImageBitmap(file),s=Math.min(1,MAX/Math.max(img.width,img.height)),c=document.createElement('canvas');
  c.width=img.width*s;c.height=img.height*s;c.getContext('2d').drawImage(img,0,0,c.width,c.height);return c.toDataURL('image/jpeg',.85).split(',')[1]}
+let MAX=2200;
+const latin=v=>String(v||'').replace(/هـ|[أاإبدهوط]/g,c=>({'أ':'A','ا':'A','إ':'A','ب':'B','د':'D','ه':'H','هـ':'H','و':'W','ط':'T'})[c]);
 async function extract(file,key){
  const res=await fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent',{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':key},
-  body:JSON.stringify({contents:[{parts:[{text:`The user expects mostly documents of type "${$('kind').value}", but identify each one yourself. Identify the document. The image may be one side of a Moroccan or Mauritanian vehicle registration card (carte grise / البطاقة الرمادية / شهادة التسجيل). A side showing only technical data (marque, genre, type, chassis number), with no owner or plate, is still doc carte_grise: return its make. The make is next to Marque / الصنف / العلامة; give it in Latin letters. The plate is next to numéro d'immatriculation / رقم التسجيل; copy it fully including any letters, never the previous (ancien) number, WW number or chassis number. If two images are given, they are the two sides of ONE card: return a single object. Return a JSON array, one object per person or vehicle, with keys doc ("passport" for any personal ID, "carte_grise" for a vehicle registration card, "list" for a table of people), ${F.map(f=>f[0]).join(', ')}. nom = full name, nat = nationality in French feminine form (MAROCAINE, MAURITANIENNE...), pass = passport number, EXCEPT for Moroccan nationals: then pass = the national identity card number (CIN), printed on the Moroccan ID card and also inside the Moroccan passport; never use their passport number, and return "" if the CIN is not visible, valable = passport expiry DD/MM/YYYY, adm = ADM number only if written, for a registration card also give make, plate and moto (true only for a motorcycle or moped); transport = "VL <make> IMM NR <plate>" or "MOTO <make> IMM NR <plate>" only if written in a list. Always set adm to "". If any character of a passport number or plate is unclear, return "" for that whole number. Use "" when not visible. Never guess.`},...await Promise.all([].concat(file).map(async f=>({inline_data:{mime_type:'image/jpeg',data:await shrink(f)}})))]}],generationConfig:{responseMimeType:'application/json'}})});
+  body:JSON.stringify({contents:[{parts:[{text:`Identify the document. The image may be one side of a Moroccan or Mauritanian vehicle registration card (carte grise / البطاقة الرمادية / شهادة التسجيل). A side showing only technical data (marque, genre, type, chassis number), with no owner or plate, is still doc carte_grise: return its make. The make is next to Marque / الصنف / العلامة; give it in Latin letters. The plate is next to numéro d'immatriculation / رقم التسجيل; copy it fully including any letters, never the previous (ancien) number, WW number or chassis number. If two images are given, they are the two sides of ONE card: return a single object. Return a JSON array, one object per person or vehicle, with keys doc ("passport" for any personal ID, "carte_grise" for a vehicle registration card, "list" for a table of people), ${F.map(f=>f[0]).join(', ')}. nom = full name, nat = nationality in French feminine form (MAROCAINE, MAURITANIENNE...), pass = passport number, EXCEPT for Moroccan nationals: then pass = the national identity card number (CIN), printed on the Moroccan ID card and also inside the Moroccan passport; never use their passport number, and return "" if the CIN is not visible, valable = passport expiry DD/MM/YYYY, adm = ADM number only if written, for a registration card also give make, plate and moto (true only for a motorcycle or moped); transport = "VL <make> IMM NR <plate>" or "MOTO <make> IMM NR <plate>" only if written in a list. Always set adm to "". If any character of a passport number or plate is unclear, return "" for that whole number. Use "" when not visible. Never guess.`},...await Promise.all([].concat(file).map(async f=>({inline_data:{mime_type:'image/jpeg',data:await shrink(f)}})))]}],generationConfig:{responseMimeType:'application/json'}})});
  const j=await res.json().catch(()=>({}));
  if(!res.ok){const e=new Error(j.error?.message||res.status);e.status=res.status;e.daily=JSON.stringify(j).includes('PerDay');throw e}
- return [].concat(JSON.parse(j.candidates[0].content.parts[0].text)).map(o=>({doc:o.doc,make:String(o.make||'').trim().toUpperCase(),plate:String(o.plate||'').trim().toUpperCase(),moto:!!o.moto,...clean(o),adm:''}))}
+ return [].concat(JSON.parse(j.candidates[0].content.parts[0].text)).map(o=>({doc:o.doc,make:String(o.make||'').trim().toUpperCase(),plate:latin(o.plate).trim().toUpperCase(),moto:!!o.moto,...clean(o),transport:latin(clean(o).transport),adm:''}))}
 let queue=Promise.resolve(),lastFirst=null,lastCall=0;
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 async function attempt(file,key){
@@ -162,7 +181,7 @@ function addDocs(g,docs,n){
  if(g.rows.length){const at=Math.min(...g.rows.map(r=>list.indexOf(r)));
   for(const r of g.rows)list.splice(list.indexOf(r),1);list.splice(at,0,...g.rows)}
  settle(g);return skipped}
-function showFails(){$('fails').innerHTML=failed.map((x,i)=>`<div class="card"><img src="${x.url||(x.url=URL.createObjectURL(x.file))}" style="width:90px"> <b>الصورة ${x.n+1} فشلت</b><br>${esc(x.err)}<br><button data-r="${i}">إعادة المحاولة</button> <label class="btn">إعادة التصوير<input type="file" accept="image/*" capture="environment" hidden data-n="${i}"></label> <button data-x="${i}">حذف</button></div>`).join('')}
+function showFails(){$('fails').innerHTML=failed.map((x,i)=>`<div class="card"><img src="${x.url||(x.url=URL.createObjectURL([].concat(x.file)[0]))}" style="width:90px"> <b>الصورة ${x.n+1} فشلت</b><br>${esc(x.err)}<br><button data-r="${i}">إعادة المحاولة</button> <label class="btn">إعادة التصوير<input type="file" accept="image/*" multiple hidden data-n="${i}"></label> <button data-x="${i}">حذف</button></div>`).join('')}
 async function bothSides(g,key,stop){
  if(stop||!g.cards||g.cards.size<2||(g.veh&&g.veh.make&&g.veh.plate))return;
  say('قراءة وجهي البطاقة معاً…');
@@ -176,7 +195,10 @@ async function readAll(items,g,key){
   $('prog').value=k/items.length;
   if(stop){failed.push({file,n,g,err:stop});continue}
   say(`قراءة الصورة ${k+1} من ${items.length} — ${Math.round(k/items.length*100)}%`);
-  try{const docs=await attempt(file,key);if(!docs.length||docs.some(d=>d.doc==='carte_grise'))(g.cards||(g.cards=new Map())).set(n,file);skipped+=addDocs(g,docs,n);okCount++;save();draw();if(okCount%50===0)backup()}
+  try{let docs=await attempt(file,key),miss='';
+   if(Array.isArray(file)){const need=()=>{const v=docs.find(d=>d.doc==='carte_grise')||{};return [!(v.make||g.veh?.make)&&'الماركة',!(v.plate||g.veh?.plate)&&'الرقم'].filter(Boolean).join(' و ')};
+    if(need()){const first=docs;MAX=3200;try{const again2=await attempt(file,key),a=again2.find(d=>d.doc==='carte_grise'),b=first.find(d=>d.doc==='carte_grise');docs=a?[{...a,make:a.make||b?.make||'',plate:a.plate||b?.plate||''}]:first}finally{MAX=2200}}
+    miss=need();if(miss)failed.push({file,n,g,err:'ينقص من البطاقة: '+miss+'. أعد تصوير البطاقة.'})}if(!docs.length||docs.some(d=>d.doc==='carte_grise'))(g.cards||(g.cards=new Map())).set(n,file);skipped+=addDocs(g,docs,n);okCount++;save();draw();if(okCount%50===0)backup()}
   catch(e){failed.push({file,n,g,err:e.message});
    if(e.daily)stop='انتهت الحصة اليومية.';else if([400,401,403,404].includes(e.status))stop=e.message}
   counts();showFails()}
@@ -191,11 +213,14 @@ const getKey=()=>{const k=$('key').value.trim();if(!k){say('أدخل مفتاح 
 function start(files){const key=getKey();if(!files.length||!key)return false;
  const g={id:Date.now(),target:tab,rows:[],car:'',skipped:0,notes:new Set()};
  enqueue(()=>readAll(files.map((file,n)=>({file,n})),g,key));return true}
-document.querySelectorAll('.img').forEach(el=>el.onchange=()=>{const f=[...el.files];el.value='';start(f)});
+let galPending=null;
+$('galCard').onclick=()=>$('galCardIn').click();
+$('galCardIn').onchange=e=>{const f=[...e.target.files].slice(0,2);e.target.value='';if(f.length){galPending=f.length>1?f:f[0];say('البطاقة جاهزة. ارفع الآن صور السائق والركاب (السائق أولاً).')}};
+document.querySelectorAll('.img').forEach(el=>el.onchange=()=>{const f=[...el.files];el.value='';if(galPending&&f.length)f.splice(1,0,galPending);if(start(f))galPending=null});
 function again(i,file){const key=getKey();if(!key)return;const [x]=failed.splice(i,1);showFails();
  enqueue(()=>readAll([{file:file||x.file,n:x.n}],x.g,key))}
 $('fails').onclick=e=>{const d=e.target.dataset;if(d.r)again(+d.r);if(d.x){failed.splice(+d.x,1);counts();showFails()}};
-$('fails').onchange=e=>{const f=e.target.files[0];if(f)again(+e.target.dataset.n,f)};
+$('fails').onchange=e=>{const f=[...e.target.files];if(f.length)again(+e.target.dataset.n,f.length>1?f:f[0])};
 $('retry').onclick=()=>{while(failed.length&&getKey())again(0)};
 let stream,shots=[],serial=0;
 const stopCam=()=>{stream?.getTracks().forEach(t=>t.stop());stream=null};
@@ -204,29 +229,34 @@ const camLabel=document.querySelector('label.cam');
 camLabel.onclick=async e=>{if(!navigator.mediaDevices)return;e.preventDefault();if(!getKey())return;
  try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment',width:{ideal:3840},height:{ideal:2160}}})}
  catch{return say('تعذر فتح الكاميرا. اسمح بها أو استعمل «رفع من المعرض».')}
- shots=[];num();$('video').srcObject=stream;$('camDlg').showModal();
+ shots=[];cardFrom=-1;$('cardBtn').textContent='📇 البطاقة';num();mirror();clearInterval(timer);timer=setInterval(mirror,300);$('video').srcObject=stream;$('camDlg').showModal();
  const tr=stream.getVideoTracks()[0],cap=tr.getCapabilities?.()||{};let on=false;
  if(cap.focusMode?.includes('continuous'))tr.applyConstraints({advanced:[{focusMode:'continuous'}]}).catch(()=>{});
  $('torch').hidden=!cap.torch;$('torch').onclick=()=>{on=!on;tr.applyConstraints({advanced:[{torch:on}]}).catch(()=>{})}};
-$('camDlg').onclose=stopCam;
+$('camDlg').onclose=()=>{clearInterval(timer);stopCam()};
 $('shot').onclick=()=>{const v=$('video');if(!v.videoWidth)return;const c=document.createElement('canvas');c.width=v.videoWidth;c.height=v.videoHeight;c.getContext('2d').drawImage(v,0,0);
  c.toBlob(b=>{const name=`${$('date').value}_${Date.now()}_${String(++serial).padStart(3,'0')}.jpg`;shots.push(new File([b],name,{type:'image/jpeg'}));num();download(b,name)},'image/jpeg',.92)};
-$('undo').onclick=()=>{shots.pop();num()};
+$('undo').onclick=()=>{shots.pop();if(cardFrom>shots.length)cardFrom=shots.length;num()};
 $('cancel').onclick=()=>$('camDlg').close();
-$('done').onclick=()=>{if(shots.length&&start(shots))$('camDlg').close()};
+let cardFrom=-1,timer;
+const endCard=()=>{if(cardFrom<0)return;const c=shots.splice(cardFrom);if(c.length)shots.push(c.length>1?c:c[0]);cardFrom=-1;$('cardBtn').textContent='📇 البطاقة';num()};
+$('cardBtn').onclick=()=>{if(cardFrom>=0)return endCard();cardFrom=shots.length;$('cardBtn').textContent='✓ انتهت البطاقة (صوّر الوجهين)'};
+$('done').onclick=()=>{endCard();if(shots.length&&start(shots)){shots=[];num()}};
+const mirror=()=>{$('camProg').hidden=$('prog').hidden;$('camProg').value=$('prog').value;$('camMsg').textContent=$('msg').textContent+(failed.length?` — فاشلة: ${failed.length}`:'');$('camTab').textContent=tab.toUpperCase()+' '};
 function stats(){const all=[data.entree,data.sortie,[...data.entree,...data.sortie]];
  const line=(l,fn)=>[l,...all.map(x=>x.filter(fn).length)],kind=p=>r=>r.transport===p||r.transport.startsWith(p+' ');
  return [['DESIGNATION','ENTREE','SORTIE','TOTAL'],line('PASSAGERS',()=>true),line('VEHICULES (VL)',kind('VL')),line('MOTOS',kind('MOTO')),line('A PIEDS',kind('A PIEDS')),line('ACCOMPAGNATEURS',r=>!r.transport),line('AUTRES MOYENS',r=>r.transport&&!/^(VL|MOTO|A PIEDS)( |$)/.test(r.transport)),
   ['NATIONALITE','ENTREE','SORTIE','TOTAL'],...[...new Set(all[2].map(r=>r.nat))].sort().map(n=>line(n||'NON PRECISEE',r=>r.nat===n)),line('TOTAL',()=>true)]}
 const title=()=>'STATISTIQUE — JOURNEE DU '+$('date').value.split('-').reverse().join('-');
-$('stats').onclick=()=>{$('stBody').innerHTML=`<h3>${title()}</h3><table border="1" style="border-collapse:collapse;width:100%;font-size:14px">${stats().map(r=>'<tr>'+r.map(c=>`<td>${esc(String(c))}</td>`).join('')+'</tr>').join('')}</table>`;$('stDlg').showModal()};
+$('stats').onclick=()=>{const t=stats(),head=r=>['DESIGNATION','NATIONALITE','TOTAL'].includes(r[0]);
+ $('stBody').innerHTML=`<h3 style="text-align:center">${title()}</h3>${[['PASSAGERS',1],['VEHICULES',2],['MOTOS',3],['A PIEDS',4]].map(([l,i])=>`<div class="k">${l}<b>${t[i][3]}</b></div>`).join('')}<table>${t.map(r=>`<tr class="${head(r)?'h':''}">${r.map(c=>`<td>${esc(String(c))}</td>`).join('')}</tr>`).join('')}</table>`;$('stDlg').showModal()};
 $('stClose').onclick=()=>$('stDlg').close();
 const missing=()=>[...data.entree,...data.sortie].filter(r=>!r.pass||noPlate(r)).length;
 const warnOk=()=>!missing()||confirm(`يوجد ${missing()} قيد برقم فارغ. متابعة التصدير؟`);
 $('word').onclick=async()=>{if(!window.JSZip)return alert('مكتبة Word لم تُحمّل. تأكد من الإنترنت.');if(!warnOk())return;
- const p=t=>`<w:p><w:r><w:t>${esc(String(t))}</w:t></w:r></w:p>`;
+ const p=(t,col='',big)=>`<w:p><w:pPr><w:jc w:val="center"/></w:pPr><w:r><w:rPr>${col||big?'<w:b/>':''}${col?`<w:color w:val="${col}"/>`:''}${big?'<w:sz w:val="32"/>':''}</w:rPr><w:t>${esc(String(t))}</w:t></w:r></w:p>`;
  const borders=['top','left','bottom','right','insideH','insideV'].map(n=>`<w:${n} w:val="single" w:sz="4"/>`).join('');
- const body=p(title())+`<w:tbl><w:tblPr><w:tblW w:w="5000" w:type="pct"/><w:tblBorders>${borders}</w:tblBorders></w:tblPr><w:tblGrid><w:gridCol w:w="3600"/><w:gridCol w:w="1800"/><w:gridCol w:w="1800"/><w:gridCol w:w="1800"/></w:tblGrid>${stats().map(r=>'<w:tr>'+r.map(c=>`<w:tc>${p(c)}</w:tc>`).join('')+'</w:tr>').join('')}</w:tbl>`+p('');
+ const body=p(title(),'1B365D',true)+`<w:tbl><w:tblPr><w:tblW w:w="5000" w:type="pct"/><w:tblBorders>${borders}</w:tblBorders></w:tblPr><w:tblGrid><w:gridCol w:w="3600"/><w:gridCol w:w="1800"/><w:gridCol w:w="1800"/><w:gridCol w:w="1800"/></w:tblGrid>${stats().map((r,y)=>{const h=['DESIGNATION','NATIONALITE','TOTAL'].includes(r[0]);return '<w:tr>'+r.map((c,x)=>`<w:tc><w:tcPr><w:shd w:val="clear" w:fill="${h?'1B365D':y%2?'F1F5F9':'FFFFFF'}"/></w:tcPr>${p(c,h?'FFFFFF':x===1?'1F6E43':x===2?'B4530A':'')}</w:tc>`).join('')+'</w:tr>'}).join('')}</w:tbl>`+p('');
  const z=new JSZip(),x='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>';
  z.file('[Content_Types].xml',x+'<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/></Types>');
  z.file('_rels/.rels',x+'<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>');
