@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>سجل المسافرين — SITUATION DES PASSAGERS</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<link rel="manifest" href="manifest.json" crossorigin="use-credentials">
+<meta name="theme-color" content="#1B365D">
+<link rel="icon" href="icon-192.png">
+<script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;700;800&display=swap">
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f4f6f9;color:#1e293b;font:15px/1.5 Cairo,system-ui,Tahoma,sans-serif;padding-bottom:100px}
+header{background:#1B365D;color:#fff;padding:14px 16px;box-shadow:0 4px 12px #0002}
+.wrap{max-width:720px;margin:auto}header .wrap{display:flex;align-items:center;gap:10px}
+.logo{background:#ffffff26;color:#6ee7b7;border-radius:14px;padding:10px;display:flex}
+h1{font-size:19px;margin:0}header small{color:#cbd5e1;font-size:11px;letter-spacing:.5px}header label{margin-inline-start:auto;font-size:12px;color:#cbd5e1}
+main{padding:16px 12px}
+input,select,button,.btn{font:inherit;padding:10px;border:1px solid #cbd5e1;border-radius:12px;background:#fff;color:#1e293b}
+input,select{width:100%}button,.btn{cursor:pointer;font-weight:700;display:flex;align-items:center;justify-content:center;gap:8px}
+#date{background:#ffffff1f;border-color:#ffffff55;color:#fff;color-scheme:dark;min-height:44px;width:150px;display:block}
+.g{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:12px 0}
+.total{display:flex;justify-content:space-between;align-items:center;border:2px solid;border-radius:20px;padding:10px 16px;font-weight:700}
+.total b{font-size:40px}.total small{display:block;font-weight:400}
+.in{color:#1F6E43;background:#F2F9F5;border-color:#bcd9c8}.ex{color:#1E4E79;background:#F0F5FA;border-color:#bfd0e0}
+.box{background:#fff;border:1px solid #e2e8f0;border-radius:20px;padding:16px;margin:12px 0}
+.tabs{padding:8px;margin:12px 0}.tabs button{border:0;min-height:56px}
+#t-entree.on{background:#1F6E43;color:#fff}#t-sortie.on{background:#1E4E79;color:#fff}
+h2{font-size:17px;margin:0 0 10px;display:flex;align-items:center;gap:8px}
+.big{flex-direction:column;min-height:110px;background:#f1f5f9}.cam{background:#1B365D;color:#fff}
+.dash{width:100%;border:2px dashed #cbd5e1;min-height:54px}
+.head{display:flex;justify-content:space-between;align-items:center;margin:16px 0 8px}.head h2{margin:0;color:#1F6E43}
+#clear{background:#fff1f2;color:#be123c;border-color:#fecdd3}
+.card{background:#fff;border:1px solid #e2e8f0;border-radius:14px;padding:10px;margin:8px 0}.card button{display:inline-block;padding:5px 14px;margin-top:6px}
+.bar{display:flex;gap:8px;position:fixed;inset:auto 0 0;background:#fff;padding:12px 16px;box-shadow:0 -2px 8px #0001}
+#saveBtn{background:#1B365D;color:#fff;border:0;min-width:100px}#xlsx{width:100%;max-width:720px;margin:auto;background:#1F6E43;color:#fff;border:0;min-height:56px}
+details summary{font-weight:700;cursor:pointer}details>*{margin-top:8px}
+dialog{width:min(95%,520px);border:0;border-radius:16px}dialog .on{background:#1B365D;color:#fff}label{font-size:13px}#msg{font-weight:700;color:#1E4E79}
+.warn{background:#fffbeb;border:1px solid #fcd34d;border-radius:12px;padding:8px;font-size:13px}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<header><div class="wrap"><span class="logo"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6M8 13h2M14 13h2M8 17h2M14 17h2"/></svg></span><div><h1>سجل المسافرين</h1><small>SITUATION DES PASSAGERS</small></div><label>تاريخ السجل<input type="date" id="date"></label></div></header>
+<main class="wrap">
+<div class="g"><div class="total in"><span>إجمالي الدخول<small>ENTREE</small></span><b id="nEn">0</b></div><div class="total ex"><span>إجمالي الخروج<small>SORTIE</small></span><b id="nSo">0</b></div></div>
+<div class="box tabs g"><button id="t-entree"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h5v18h-5M3 12h12M11 8l4 4-4 4"/></svg>الدخول (ENTREE)</button><button id="t-sortie"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 3H4v18h5M9 12h12M17 8l4 4-4 4"/></svg>الخروج (SORTIE)</button></div>
+<div class="box"><h2><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7V3h4M17 3h4v4M21 17v4h-4M7 21H3v-4M8 12h8"/></svg>استخراج البيانات من صورة (AI)</h2>
+<select id="kind"><option value="passport">جواز سفر (Passport)</option><option value="carte_grise">بطاقة رمادية (Carte grise)</option><option value="list">قائمة مسافرين (Liste)</option></select>
+<div class="g"><label class="btn big cam"><svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7h4l2-3h6l2 3h4v13H3zM15.5 13a3.5 3.5 0 1 1-7 0 3.5 3.5 0 0 1 7 0"/></svg>التقاط بالكاميرا<input type="file" accept="image/*" capture="environment" hidden class="img"></label>
+<label class="btn big"><svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4H4v16h16v-8M4 17l5-5 7 8M18 2v6M15 5h6"/></svg>رفع من المعرض<input type="file" accept="image/*" multiple hidden class="img"></label></div>
+<p id="msg" role="status"></p>
+<progress id="prog" max="1" value="0" style="width:100%;height:18px" hidden></progress>
+<div id="fails"></div>
+<button id="retry" style="width:100%" hidden>إعادة محاولة الصور الفاشلة</button>
+<button id="add" class="dash"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0M2 21c0-8 14-8 14 0M19 7v6M16 10h6"/></svg>إضافة مسافر يدوياً</button></div>
+<button id="stats" style="width:100%">📊 الإحصائيات</button>
+<dialog id="stDlg" style="max-width:95vw"><div id="stBody" dir="ltr" style="overflow:auto"></div><div class="g"><button id="word">تصدير إلى Word</button><button id="stClose">إغلاق</button></div></dialog>
+<style>
+#camDlg{position:fixed;inset:0;width:100%;height:100%;max-width:100%;max-height:100%;margin:0;padding:0;border:0;background:#000;color:#fff}
+#camDlg[open]{display:flex;flex-direction:column}
+#camDlg .top{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:12px;font-size:16px}
+#camDlg #video{flex:1;min-height:0;width:100%;object-fit:contain}
+#camDlg .ctl{display:grid;grid-template-columns:1fr auto 1fr;gap:12px;align-items:center;padding:12px 12px calc(16px + env(safe-area-inset-bottom))}
+#camDlg button{margin:0;background:#222;color:#fff;border:1px solid #777;border-radius:14px;padding:12px;font-size:17px}
+#camDlg #shot{width:84px;height:84px;border-radius:50%;background:#fff;border:6px solid #999;padding:0}
+#camDlg #shot:active{background:#bbb}
+#camDlg #done{background:#1F6E43;border-color:#1F6E43;font-weight:bold}
+</style>
+<dialog id="camDlg"><div class="top"><button id="cancel">✕</button><span>السائق ← البطاقة ← الركاب</span><button id="torch" hidden>🔦</button></div>
+<video id="video" autoplay playsinline muted></video>
+<div style="text-align:center;padding:6px">الصور الملتقطة: <b id="nShot" style="font-size:22px">0</b></div>
+<div class="ctl"><button id="undo">↩ حذف الأخيرة</button><button id="shot" aria-label="التقاط"></button><button id="done">✓ تم</button></div></dialog>
+<details class="box" id="settings"><summary>الإعدادات والنسخ الاحتياطي</summary>
+<input type="password" id="key" placeholder="مفتاح Gemini API (يُحفظ على هذا الجهاز)" autocomplete="off" dir="ltr">
+<button id="delKey" style="width:100%">حذف المفتاح المحفوظ</button>
+<label>الحد الأقصى للطلبات في الدقيقة<input type="number" id="rpm" value="10" min="1"></label>
+<p>صور ناجحة: <b id="nOk">0</b> ، صور فاشلة: <b id="nFail">0</b></p>
+<div class="g"><button id="exJson">تصدير JSON</button><label class="btn">استيراد JSON<input type="file" accept=".json" hidden id="imJson"></label></div>
+<button id="reset" style="width:100%">بدء يوم جديد (مسح السجل)</button>
+<p class="warn">يحاول التطبيق حفظ السجل تلقائياً، لكن صدّر نسخة بانتظام. المفتاح يُحفظ في هذا المتصفح فقط (لا تستعمل جهازاً مشتركاً). الصور الفاشلة لا تُحفظ. صور الوثائق تُرسل إلى Google، فاستعمل مفتاحاً مدفوعاً.</p></details>
+<div class="head"><h2 id="title"></h2><button id="clear"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M8 6V3h8v3M6 6l1 15h10l1-15"/></svg>مسح القائمة</button></div>
+<div id="list"></div>
+</main>
+<div class="bar"><button id="saveBtn">💾 حفظ</button><button id="xlsx"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6M8 13h2M14 13h2M8 17h2M14 17h2"/></svg>تصدير ملف Excel منسق (.xlsx)</button></div>
+<dialog id="dlg"><form id="form" method="dialog"><div id="fields"></div>
+<div class="g"><button class="on" value="ok">حفظ</button><button value="no" formnovalidate>إلغاء</button></div></form></dialog>
+<script>
+const $=id=>document.getElementById(id);
+const F=[['nom','NOM ET PRENOM'],['nat','NATIONALITE'],['pass','NR PASSEPORT'],['valable','VALABLE'],['adm','ADM'],['transport','MOYEN DE TRANSPORT']];
+const data={entree:[],sortie:[]};let tab='entree',edit=-1,dirty=false,okCount=0,canSave=true,busy=0,failed=[];
+$('date').value=new Date().toLocaleDateString('en-CA');
+$('fields').innerHTML=F.map(([k,l])=>`<label>${l}<input name="${k}" dir="auto" ${k==='nom'?'required':''}></label>`).join('');
+const say=t=>$('msg').textContent=t;
+const esc=s=>String(s||'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const clean=o=>Object.fromEntries(F.map(([k])=>[k,String(o?.[k]??'').trim().toUpperCase()]).concat(o?.gid?[['gid',o.gid]]:[]));
+const order=new WeakMap();
+const noPlate=r=>/IMM NR$/.test(r.transport),doubt=(r,k)=>(k==='pass'&&!r.pass)||(k==='transport'&&noPlate(r));
+function save(){if(!canSave){dirty=true;return}
+ try{localStorage.setItem('sijil',JSON.stringify({date:$('date').value,okCount,...data}));dirty=false}
+ catch{dirty=true;say('تعذر الحفظ التلقائي. صدّر JSON الآن.')}}
+function counts(){$('nOk').textContent=okCount;$('nFail').textContent=failed.length;$('retry').hidden=!failed.length||busy>0}
+function draw(){
+ $('nEn').textContent=data.entree.length;$('nSo').textContent=data.sortie.length;
+ $('title').textContent=`قائمة مسافرين ${tab==='entree'?'الدخول':'الخروج'} (${data[tab].length})`;
+ for(const t of ['entree','sortie'])$('t-'+t).className=t===tab?'on':'';
+ const blocks=[];data[tab].forEach((r,i)=>{const h=`<div class="card" dir="ltr" style="${!r.pass||noPlate(r)?'background:#FFF3B0':''}"><b>${i+1}. ${esc(r.nom)}</b><br>${esc([r.nat,r.pass,r.valable,r.adm,r.transport].filter(Boolean).join(' | '))}${!r.pass?'<br>⚠️ رقم الجواز فارغ':''}${noPlate(r)?'<br>⚠️ رقم المركبة فارغ':''}<br><button data-e="${i}">تعديل</button> <button data-d="${i}">حذف</button> <button data-m="${i}">⇄ المسافر</button>${r.gid&&data[tab].filter(x=>x.gid===r.gid).length>1?` <button data-g="${i}">⇄ مع المركبة ومن معها</button>`:''}</div>`;
+  const last=blocks[blocks.length-1];if(r.gid&&last&&last.gid===r.gid)last.h+=h;else blocks.push({gid:r.gid,h})});
+ $('list').innerHTML=blocks.reverse().map(b=>b.h).join('')||'<p>لا يوجد مسافرون بعد.</p>'}
+function open(r,i){edit=i;for(const [k] of F)$('form').elements[k].value=r[k]||'';$('dlg').returnValue='';$('dlg').showModal()}
+$('form').onsubmit=e=>{if(e.submitter?.value!=='ok')return;
+ const r=clean(Object.fromEntries(new FormData($('form'))));
+ if(r.pass&&data[tab].some((x,i)=>i!==edit&&x.pass===r.pass)){e.preventDefault();alert('رقم الجواز مكرر. صحّحه أو اضغط إلغاء.');return}
+ if(edit<0)data[tab].push(r);else Object.assign(data[tab][edit],r);save();say('تم الحفظ.');draw()};
+$('add').onclick=()=>open({transport:'A PIEDS'},-1);
+for(const t of ['entree','sortie'])$('t-'+t).onclick=()=>{tab=t;draw()};
+function move(i,whole){if(busy)return say('انتظر انتهاء القراءة.');
+ const from=tab,to=from==='entree'?'sortie':'entree',r=data[from][i],group=r.gid?data[from].filter(x=>x.gid===r.gid):[r];
+ const rows=whole?group:[r],rest=group.filter(x=>!rows.includes(x)),name=to==='entree'?'الدخول':'الخروج';
+ const dup=rows.find(x=>x.pass&&data[to].some(y=>y.pass===x.pass));
+ if(dup)return alert(`${dup.nom} موجود من قبل في قائمة ${name}.`);
+ const orphan=rest.length&&/^(VL|MOTO)( |$)/.test(r.transport);
+ if(!confirm(`تحويل ${whole?rows.length+' مسافرين مع المركبة':r.nom} إلى ${name}؟${orphan?' المركبة تنتقل معه، والباقون يصبحون راجلين.':''}`))return;
+ if(!whole&&rest.length){delete r.gid;if(!r.transport)r.transport='A PIEDS';if(orphan)rest.forEach(x=>x.transport=x.transport||'A PIEDS')}
+ data[from]=data[from].filter(x=>!rows.includes(x));data[to].push(...rows);save();draw();say(`تم التحويل إلى ${name}.`)}
+$('list').onclick=e=>{const d=e.target.dataset;
+ if(d.m)move(+d.m,false);
+ if(d.g)move(+d.g,true);
+ if(d.e)open(data[tab][d.e],+d.e);
+ if(d.d&&confirm('حذف هذا القيد؟')){data[tab].splice(+d.d,1);save();draw()}};
+async function shrink(file){const img=await createImageBitmap(file),s=Math.min(1,2200/Math.max(img.width,img.height)),c=document.createElement('canvas');
+ c.width=img.width*s;c.height=img.height*s;c.getContext('2d').drawImage(img,0,0,c.width,c.height);return c.toDataURL('image/jpeg',.85).split(',')[1]}
+async function extract(file,key){
+ const res=await fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent',{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':key},
+  body:JSON.stringify({contents:[{parts:[{text:`The user expects mostly documents of type "${$('kind').value}", but identify each one yourself. Identify the document. The image may be one side of a Moroccan or Mauritanian vehicle registration card (carte grise / البطاقة الرمادية / شهادة التسجيل). A side showing only technical data (marque, genre, type, chassis number), with no owner or plate, is still doc carte_grise: return its make. The make is next to Marque / الصنف / العلامة; give it in Latin letters. The plate is next to numéro d'immatriculation / رقم التسجيل; copy it fully including any letters, never the previous (ancien) number, WW number or chassis number. If two images are given, they are the two sides of ONE card: return a single object. Return a JSON array, one object per person or vehicle, with keys doc ("passport" for any personal ID, "carte_grise" for a vehicle registration card, "list" for a table of people), ${F.map(f=>f[0]).join(', ')}. nom = full name, nat = nationality in French feminine form (MAROCAINE, MAURITANIENNE...), pass = passport number, EXCEPT for Moroccan nationals: then pass = the national identity card number (CIN), printed on the Moroccan ID card and also inside the Moroccan passport; never use their passport number, and return "" if the CIN is not visible, valable = passport expiry DD/MM/YYYY, adm = ADM number only if written, for a registration card also give make, plate and moto (true only for a motorcycle or moped); transport = "VL <make> IMM NR <plate>" or "MOTO <make> IMM NR <plate>" only if written in a list. Always set adm to "". If any character of a passport number or plate is unclear, return "" for that whole number. Use "" when not visible. Never guess.`},...await Promise.all([].concat(file).map(async f=>({inline_data:{mime_type:'image/jpeg',data:await shrink(f)}})))]}],generationConfig:{responseMimeType:'application/json'}})});
+ const j=await res.json().catch(()=>({}));
+ if(!res.ok){const e=new Error(j.error?.message||res.status);e.status=res.status;e.daily=JSON.stringify(j).includes('PerDay');throw e}
+ return [].concat(JSON.parse(j.candidates[0].content.parts[0].text)).map(o=>({doc:o.doc,make:String(o.make||'').trim().toUpperCase(),plate:String(o.plate||'').trim().toUpperCase(),moto:!!o.moto,...clean(o),adm:''}))}
+let queue=Promise.resolve(),lastFirst=null,lastCall=0;
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+async function attempt(file,key){
+ for(let t=1;;t++){
+  const gap=60000/Math.max(1,+$('rpm').value||10);
+  await sleep(Math.max(0,lastCall+gap-Date.now()));lastCall=Date.now();
+  try{const r=await extract(file,key);if(!r.length)throw new Error('لم تُستخرج بيانات');return r}
+  catch(e){if(e.daily||[400,401,403,404].includes(e.status)||t===3)throw e;await sleep(e.status===429?30000*t:3000*t)}}}
+// تُمنح المركبة لأول مسافر في المجموعة، والباقون مرافقون
+function settle(g){g.rows.forEach((r,i)=>{if(data[g.target].includes(r))r.transport=g.car?(i===0?g.car:''):'A PIEDS'})}
+function addDocs(g,docs,n){
+ const list=data[g.target];let skipped=0;
+ for(const {doc,make,plate,moto,...r} of docs){
+  if(doc==='carte_grise'){const v=g.veh||(g.veh={make:'',plate:'',moto:false});
+   if(plate&&v.plate&&plate!==v.plate){g.notes.add('أكثر من مركبة: أُخذت الأولى فقط.');continue}
+   v.make=v.make||make;v.plate=v.plate||plate;v.moto=v.moto||moto;
+   g.car=[v.moto?'MOTO':'VL',v.make,'IMM NR',v.plate].filter(Boolean).join(' ');continue}
+  if(!r.nom||(r.pass&&list.some(x=>x.pass===r.pass))){skipped++;g.skipped++;continue}
+  if(doc==='list')r.transport=r.transport||'A PIEDS';else r.gid=g.id;
+  list.push(r);if(doc!=='list'){order.set(r,n);g.rows.push(r)}}
+ // ترتيب المجموعة حسب ترتيب الصور
+ g.rows=g.rows.filter(r=>list.includes(r)).sort((a,b)=>order.get(a)-order.get(b));
+ if(g.rows.length){const at=Math.min(...g.rows.map(r=>list.indexOf(r)));
+  for(const r of g.rows)list.splice(list.indexOf(r),1);list.splice(at,0,...g.rows)}
+ settle(g);return skipped}
+function showFails(){$('fails').innerHTML=failed.map((x,i)=>`<div class="card"><img src="${x.url||(x.url=URL.createObjectURL(x.file))}" style="width:90px"> <b>الصورة ${x.n+1} فشلت</b><br>${esc(x.err)}<br><button data-r="${i}">إعادة المحاولة</button> <label class="btn">إعادة التصوير<input type="file" accept="image/*" capture="environment" hidden data-n="${i}"></label> <button data-x="${i}">حذف</button></div>`).join('')}
+async function bothSides(g,key,stop){
+ if(stop||!g.cards||g.cards.size<2||(g.veh&&g.veh.make&&g.veh.plate))return;
+ say('قراءة وجهي البطاقة معاً…');
+ try{const d=(await attempt([...g.cards.values()].slice(-2),key)).find(x=>x.doc==='carte_grise');if(!d)return;
+  const v=g.veh||{make:'',plate:'',moto:false};
+  addDocs(g,[{...d,make:v.make?'':d.make,plate:v.plate?'':d.plate,moto:v.moto||d.moto}],0)}
+ catch(e){g.notes.add('تعذرت قراءة وجهي البطاقة معاً: '+e.message)}}
+async function readAll(items,g,key){
+ let skipped=0,stop='';$('prog').hidden=false;
+ for(let k=0;k<items.length;k++){const {file,n}=items[k];
+  $('prog').value=k/items.length;
+  if(stop){failed.push({file,n,g,err:stop});continue}
+  say(`قراءة الصورة ${k+1} من ${items.length} — ${Math.round(k/items.length*100)}%`);
+  try{const docs=await attempt(file,key);if(!docs.length||docs.some(d=>d.doc==='carte_grise'))(g.cards||(g.cards=new Map())).set(n,file);skipped+=addDocs(g,docs,n);okCount++;save();draw();if(okCount%50===0)backup()}
+  catch(e){failed.push({file,n,g,err:e.message});
+   if(e.daily)stop='انتهت الحصة اليومية.';else if([400,401,403,404].includes(e.status))stop=e.message}
+  counts();showFails()}
+ await bothSides(g,key,stop);
+ $('prog').value=1;
+ if(g.rows.length)lastFirst={target:g.target,row:g.rows[0]};
+ else if(g.car&&!g.skipped&&lastFirst&&data[lastFirst.target].includes(lastFirst.row)){lastFirst.row.transport=g.car;g.notes.add('رُبطت المركبة بالمجموعة السابقة.')}
+ else if(g.car)g.notes.add('لم تُربط المركبة بأي مسافر.');
+ save();draw();counts();showFails();say(`انتهت القراءة 100%. صور فاشلة: ${failed.length}. قيود مُتجاهلة: ${skipped}. ${stop} ${[...g.notes].join(' ')}`)}
+function enqueue(job){busy++;counts();queue=queue.then(job).catch(e=>say('خطأ: '+e.message)).finally(()=>{busy--;counts()})}
+const getKey=()=>{const k=$('key').value.trim();if(!k){say('أدخل مفتاح API أولاً.');$('settings').open=true;$('key').focus()}return k};
+function start(files){const key=getKey();if(!files.length||!key)return false;
+ const g={id:Date.now(),target:tab,rows:[],car:'',skipped:0,notes:new Set()};
+ enqueue(()=>readAll(files.map((file,n)=>({file,n})),g,key));return true}
+document.querySelectorAll('.img').forEach(el=>el.onchange=()=>{const f=[...el.files];el.value='';start(f)});
+function again(i,file){const key=getKey();if(!key)return;const [x]=failed.splice(i,1);showFails();
+ enqueue(()=>readAll([{file:file||x.file,n:x.n}],x.g,key))}
+$('fails').onclick=e=>{const d=e.target.dataset;if(d.r)again(+d.r);if(d.x){failed.splice(+d.x,1);counts();showFails()}};
+$('fails').onchange=e=>{const f=e.target.files[0];if(f)again(+e.target.dataset.n,f)};
+$('retry').onclick=()=>{while(failed.length&&getKey())again(0)};
+let stream,shots=[],serial=0;
+const stopCam=()=>{stream?.getTracks().forEach(t=>t.stop());stream=null};
+const num=()=>$('nShot').textContent=shots.length;
+const camLabel=document.querySelector('label.cam');
+camLabel.onclick=async e=>{if(!navigator.mediaDevices)return;e.preventDefault();if(!getKey())return;
+ try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment',width:{ideal:3840},height:{ideal:2160}}})}
+ catch{return say('تعذر فتح الكاميرا. اسمح بها أو استعمل «رفع من المعرض».')}
+ shots=[];num();$('video').srcObject=stream;$('camDlg').showModal();
+ const tr=stream.getVideoTracks()[0],cap=tr.getCapabilities?.()||{};let on=false;
+ if(cap.focusMode?.includes('continuous'))tr.applyConstraints({advanced:[{focusMode:'continuous'}]}).catch(()=>{});
+ $('torch').hidden=!cap.torch;$('torch').onclick=()=>{on=!on;tr.applyConstraints({advanced:[{torch:on}]}).catch(()=>{})}};
+$('camDlg').onclose=stopCam;
+$('shot').onclick=()=>{const v=$('video');if(!v.videoWidth)return;const c=document.createElement('canvas');c.width=v.videoWidth;c.height=v.videoHeight;c.getContext('2d').drawImage(v,0,0);
+ c.toBlob(b=>{const name=`${$('date').value}_${Date.now()}_${String(++serial).padStart(3,'0')}.jpg`;shots.push(new File([b],name,{type:'image/jpeg'}));num();download(b,name)},'image/jpeg',.92)};
+$('undo').onclick=()=>{shots.pop();num()};
+$('cancel').onclick=()=>$('camDlg').close();
+$('done').onclick=()=>{if(shots.length&&start(shots))$('camDlg').close()};
+function stats(){const all=[data.entree,data.sortie,[...data.entree,...data.sortie]];
+ const line=(l,fn)=>[l,...all.map(x=>x.filter(fn).length)],kind=p=>r=>r.transport===p||r.transport.startsWith(p+' ');
+ return [['DESIGNATION','ENTREE','SORTIE','TOTAL'],line('PASSAGERS',()=>true),line('VEHICULES (VL)',kind('VL')),line('MOTOS',kind('MOTO')),line('A PIEDS',kind('A PIEDS')),line('ACCOMPAGNATEURS',r=>!r.transport),line('AUTRES MOYENS',r=>r.transport&&!/^(VL|MOTO|A PIEDS)( |$)/.test(r.transport)),
+  ['NATIONALITE','ENTREE','SORTIE','TOTAL'],...[...new Set(all[2].map(r=>r.nat))].sort().map(n=>line(n||'NON PRECISEE',r=>r.nat===n)),line('TOTAL',()=>true)]}
+const title=()=>'STATISTIQUE — JOURNEE DU '+$('date').value.split('-').reverse().join('-');
+$('stats').onclick=()=>{$('stBody').innerHTML=`<h3>${title()}</h3><table border="1" style="border-collapse:collapse;width:100%;font-size:14px">${stats().map(r=>'<tr>'+r.map(c=>`<td>${esc(String(c))}</td>`).join('')+'</tr>').join('')}</table>`;$('stDlg').showModal()};
+$('stClose').onclick=()=>$('stDlg').close();
+const missing=()=>[...data.entree,...data.sortie].filter(r=>!r.pass||noPlate(r)).length;
+const warnOk=()=>!missing()||confirm(`يوجد ${missing()} قيد برقم فارغ. متابعة التصدير؟`);
+$('word').onclick=async()=>{if(!window.JSZip)return alert('مكتبة Word لم تُحمّل. تأكد من الإنترنت.');if(!warnOk())return;
+ const p=t=>`<w:p><w:r><w:t>${esc(String(t))}</w:t></w:r></w:p>`;
+ const borders=['top','left','bottom','right','insideH','insideV'].map(n=>`<w:${n} w:val="single" w:sz="4"/>`).join('');
+ const body=p(title())+`<w:tbl><w:tblPr><w:tblW w:w="5000" w:type="pct"/><w:tblBorders>${borders}</w:tblBorders></w:tblPr><w:tblGrid><w:gridCol w:w="3600"/><w:gridCol w:w="1800"/><w:gridCol w:w="1800"/><w:gridCol w:w="1800"/></w:tblGrid>${stats().map(r=>'<w:tr>'+r.map(c=>`<w:tc>${p(c)}</w:tc>`).join('')+'</w:tr>').join('')}</w:tbl>`+p('');
+ const z=new JSZip(),x='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>';
+ z.file('[Content_Types].xml',x+'<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/></Types>');
+ z.file('_rels/.rels',x+'<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>');
+ z.file('word/document.xml',x+`<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>${body}</w:body></w:document>`);
+ download(await z.generateAsync({type:'blob'}),`statistique-${$('date').value}.docx`)};
+const backup=()=>download(new Blob([JSON.stringify({date:$('date').value,...data})],{type:'application/json'}),`passagers-${$('date').value}-${data.entree.length+data.sortie.length}.json`);
+function download(blob,name){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)}
+$('exJson').onclick=backup;
+$('imJson').onchange=async e=>{try{const j=JSON.parse(await e.target.files[0].text());
+ if((data.entree.length||data.sortie.length)&&!confirm('استبدال السجل الحالي؟'))return;
+ data.entree=(j.entree||[]).map(clean);data.sortie=(j.sortie||[]).map(clean);if(j.date)$('date').value=j.date;save();draw();say('تم الاستيراد.')}catch{say('ملف JSON غير صالح.')}finally{e.target.value=''}};
+$('xlsx').onclick=async()=>{if(!window.ExcelJS)return say('مكتبة Excel لم تُحمّل. تأكد من الإنترنت.');if(!warnOk())return;
+ const wb=new ExcelJS.Workbook(),ws=wb.addWorksheet('SITUATION');
+ ws.pageSetup={orientation:'landscape',paperSize:9,fitToPage:true,fitToWidth:1,fitToHeight:0};
+ ws.columns=[5,30,18,15,13,11,36,5,30,18,15,13,11,36].map(width=>({width}));
+ const thin={style:'thin',color:{argb:'FFBFBFBF'}};
+ const paint=(ref,value,bg,fg)=>{if(ref.includes(':'))ws.mergeCells(ref);const c=ws.getCell(ref.split(':')[0]);c.value=value;
+  c.font={bold:true,color:{argb:fg}};c.fill={type:'pattern',pattern:'solid',fgColor:{argb:bg}};c.alignment={horizontal:'center',vertical:'middle'};c.border={top:thin,left:thin,bottom:thin,right:thin}};
+ paint('A1:N1','SITUATION DES PASSAGERS — JOURNEE DU '+$('date').value.split('-').reverse().join('-'),'FF1B365D','FFFFFFFF');
+ [['entree',0,'ENTREE','ENTREES','FF1F6E43','FFF2F9F5'],['sortie',7,'SORTIE','SORTIES','FF1E4E79','FFF0F5FA']].forEach(([t,o,title,plural,dark,light])=>{
+  const col=i=>String.fromCharCode(65+o+i);
+  paint(`${col(0)}3:${col(6)}3`,`TOTAL ${plural} : ${data[t].length} PASSAGERS`,light,dark);
+  paint(`${col(0)}5:${col(6)}5`,title,dark,'FFFFFFFF');
+  ['N°',...F.map(f=>f[1])].forEach((h,i)=>paint(col(i)+6,h,dark,'FFFFFFFF'));
+  data[t].forEach((r,n)=>[n+1,...F.map(f=>r[f[0]])].forEach((v,i)=>{const c=ws.getCell(col(i)+(7+n));c.value=v;c.border={top:thin,left:thin,bottom:thin,right:thin};c.alignment={horizontal:i===1||i===6?'left':'center'};if(i&&doubt(r,F[i-1][0]))c.fill={type:'pattern',pattern:'solid',fgColor:{argb:'FFFFF3B0'}}}))});
+ ws.views=[{state:'frozen',ySplit:6}];
+ const st=wb.addWorksheet('STATISTIQUE');st.columns=[34,12,12,12].map(width=>({width}));
+ const all=[data.entree,data.sortie,[...data.entree,...data.sortie]];
+ const line=(label,fn,head)=>{const row=st.addRow([label,...all.map(fn)]);row.eachCell(c=>{c.border={top:thin,left:thin,bottom:thin,right:thin};c.alignment={horizontal:'center'};if(head){c.font={bold:true,color:{argb:'FFFFFFFF'}};c.fill={type:'pattern',pattern:'solid',fgColor:{argb:'FF1B365D'}}}})};
+ const count=test=>list=>list.filter(test).length,kind=p=>count(r=>r.transport===p||r.transport.startsWith(p+' '));
+ st.addRow(['STATISTIQUE — JOURNEE DU '+$('date').value.split('-').reverse().join('-')]).font={bold:true,size:14};st.addRow([]);
+ const titles=['ENTREE','SORTIE','TOTAL'];let i=0;
+ line('DESIGNATION',()=>titles[i++],true);
+ line('PASSAGERS',l=>l.length);
+ line('VEHICULES (VL)',kind('VL'));
+ line('MOTOS',kind('MOTO'));
+ line('A PIEDS',kind('A PIEDS'));
+ line('ACCOMPAGNATEURS',count(r=>!r.transport));
+ line('AUTRES MOYENS',count(r=>r.transport&&!/^(VL|MOTO|A PIEDS)( |$)/.test(r.transport)));
+ st.addRow([]);let j=0;line('NATIONALITE',()=>titles[j++],true);
+ for(const n of [...new Set(all[2].map(r=>r.nat))].sort())line(n||'NON PRECISEE',count(r=>r.nat===n));
+ line('TOTAL',l=>l.length);
+ download(new Blob([await wb.xlsx.writeBuffer()]),`situation-${$('date').value}.xlsx`)};
+$('date').onchange=save;
+$('saveBtn').onclick=()=>{save();const ok=canSave&&!dirty;
+ $('saveBtn').textContent=ok?'✓ تم الحفظ':'تعذر الحفظ';
+ if(!ok)say('تعذر الحفظ. صدّر JSON من الإعدادات.');
+ setTimeout(()=>$('saveBtn').textContent='💾 حفظ',2000)};
+try{$('key').value=localStorage.getItem('sijil_key')||''}catch{}
+$('key').onchange=()=>{const k=$('key').value.trim();if(!k)return;
+ try{localStorage.setItem('sijil_key',k);say('تم حفظ المفتاح.')}catch{say('تعذر حفظ المفتاح على هذا المتصفح.')}};
+$('delKey').onclick=()=>{try{localStorage.removeItem('sijil_key')}catch{}$('key').value='';say('تم حذف المفتاح.')};
+$('clear').onclick=()=>{if(busy)return say('انتظر انتهاء القراءة.');
+ if(data[tab].length&&confirm('مسح كل قيود هذه القائمة؟')){data[tab]=[];save();draw()}};
+$('reset').onclick=()=>{if(busy)return say('انتظر انتهاء القراءة.');
+ if(!confirm('هل صدّرت الملفات؟ سيُمسح السجل نهائياً.'))return;
+ data.entree=[];data.sortie=[];okCount=0;failed=[];lastFirst=null;canSave=true;$('date').value=new Date().toLocaleDateString('en-CA');save();counts();draw()};
+onbeforeunload=e=>{if(dirty||busy||failed.length)e.preventDefault()};
+try{const raw=localStorage.getItem('sijil');if(raw){const j=JSON.parse(raw);data.entree=(j.entree||[]).map(clean);data.sortie=(j.sortie||[]).map(clean);okCount=j.okCount||0;if(j.date)$('date').value=j.date}}
+catch{canSave=false;say('الحفظ التلقائي لا يعمل هنا. صدّر JSON بانتظام.')}
+counts();draw();
+if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+</script>
+</body>
+</html>
