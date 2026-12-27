@@ -76,6 +76,12 @@ body[data-tab=sortie] #camDlg{border:6px solid #B4530A}body[data-tab=entree] #ca
 #stBody table{width:100%;border-collapse:collapse;margin-top:12px;font-size:13px}#stBody td{padding:7px 5px;text-align:center;border-bottom:1px solid #ddd}
 #stBody td:first-child{text-align:left}#stBody tr:nth-child(even){background:#f1f5f9}#stBody tr.h{background:#1B365D;color:#fff;font-weight:bold}
 #stBody td:nth-child(2){color:#1F6E43;font-weight:bold}#stBody td:nth-child(3){color:#B4530A;font-weight:bold}#stBody tr.h td{color:#fff}
+#camDlg .top{padding:4px 8px;font-size:13px}
+#camDlg button{min-height:0;width:auto;padding:6px 12px;font-size:14px;border-radius:10px}
+#camDlg #shot{width:64px;height:64px;padding:0;border-width:5px}
+#camDlg .ctl{padding:6px 10px calc(8px + env(safe-area-inset-bottom))}
+#camDlg #video{flex:1 1 0;height:0;object-fit:contain}
+#camDlg #camMsg{max-height:18px;overflow:hidden}
 </style>
 <dialog id="camDlg"><div class="top"><button id="cancel">✕</button><span>السائق ← البطاقة ← الركاب</span><button id="torch" hidden>🔦</button></div>
 <video id="video" autoplay playsinline muted></video>
@@ -147,8 +153,8 @@ $('list').onclick=e=>{const d=e.target.dataset;
  if(d.e)open(data[tab][d.e],+d.e);
  if(d.d&&confirm('حذف هذا القيد؟')){data[tab].splice(+d.d,1);save();draw()}};
 async function shrink(file){const img=await createImageBitmap(file),s=Math.min(1,MAX/Math.max(img.width,img.height)),c=document.createElement('canvas');
- c.width=img.width*s;c.height=img.height*s;c.getContext('2d').drawImage(img,0,0,c.width,c.height);return c.toDataURL('image/jpeg',.85).split(',')[1]}
-let MAX=2200;
+ c.width=img.width*s;c.height=img.height*s;c.getContext('2d').drawImage(img,0,0,c.width,c.height);return c.toDataURL('image/jpeg',0.92).split(',')[1]}
+let MAX=2800;
 const latin=v=>String(v||'').replace(/هـ|[أاإبدهوط]/g,c=>({'أ':'A','ا':'A','إ':'A','ب':'B','د':'D','ه':'H','هـ':'H','و':'W','ط':'T'})[c]);
 async function extract(file,key){
  const res=await fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent',{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':key},
@@ -197,7 +203,7 @@ async function readAll(items,g,key){
   say(`قراءة الصورة ${k+1} من ${items.length} — ${Math.round(k/items.length*100)}%`);
   try{let docs=await attempt(file,key),miss='';
    if(Array.isArray(file)){const need=()=>{const v=docs.find(d=>d.doc==='carte_grise')||{};return [!(v.make||g.veh?.make)&&'الماركة',!(v.plate||g.veh?.plate)&&'الرقم'].filter(Boolean).join(' و ')};
-    if(need()){const first=docs;MAX=3200;try{const again2=await attempt(file,key),a=again2.find(d=>d.doc==='carte_grise'),b=first.find(d=>d.doc==='carte_grise');docs=a?[{...a,make:a.make||b?.make||'',plate:a.plate||b?.plate||''}]:first}finally{MAX=2200}}
+    if(need()){const first=docs;MAX=3600;try{const again2=await attempt(file,key),a=again2.find(d=>d.doc==='carte_grise'),b=first.find(d=>d.doc==='carte_grise');docs=a?[{...a,make:a.make||b?.make||'',plate:a.plate||b?.plate||''}]:first}finally{MAX=2800}}
     miss=need();if(miss)failed.push({file,n,g,err:'ينقص من البطاقة: '+miss+'. أعد تصوير البطاقة.'})}if(!docs.length||docs.some(d=>d.doc==='carte_grise'))(g.cards||(g.cards=new Map())).set(n,file);skipped+=addDocs(g,docs,n);okCount++;save();draw();if(okCount%50===0)backup()}
   catch(e){failed.push({file,n,g,err:e.message});
    if(e.daily)stop='انتهت الحصة اليومية.';else if([400,401,403,404].includes(e.status))stop=e.message}
@@ -234,8 +240,14 @@ camLabel.onclick=async e=>{if(!navigator.mediaDevices)return;e.preventDefault();
  if(cap.focusMode?.includes('continuous'))tr.applyConstraints({advanced:[{focusMode:'continuous'}]}).catch(()=>{});
  $('torch').hidden=!cap.torch;$('torch').onclick=()=>{on=!on;tr.applyConstraints({advanced:[{torch:on}]}).catch(()=>{})}};
 $('camDlg').onclose=()=>{clearInterval(timer);stopCam()};
-$('shot').onclick=()=>{const v=$('video');if(!v.videoWidth)return;const c=document.createElement('canvas');c.width=v.videoWidth;c.height=v.videoHeight;c.getContext('2d').drawImage(v,0,0);
- c.toBlob(b=>{const name=`${$('date').value}_${Date.now()}_${String(++serial).padStart(3,'0')}.jpg`;shots.push(new File([b],name,{type:'image/jpeg'}));num();download(b,name)},'image/jpeg',.92)};
+let shooting=false;
+$('shot').onclick=async()=>{const v=$('video');if(shooting||!v.videoWidth)return;shooting=true;$('shot').style.opacity=.4;
+ try{let b;
+  if(window.ImageCapture){try{const ic=new ImageCapture(stream.getVideoTracks()[0]),cap=await ic.getPhotoCapabilities().catch(()=>null);
+   b=await Promise.race([ic.takePhoto(cap?.imageWidth?.max?{imageWidth:cap.imageWidth.max}:{}),new Promise((_,no)=>setTimeout(no,4000))])}catch{}}
+  if(!b){const c=document.createElement('canvas');c.width=v.videoWidth;c.height=v.videoHeight;c.getContext('2d').drawImage(v,0,0);b=await new Promise(r=>c.toBlob(r,'image/jpeg',.95))}
+  const name=`${$('date').value}_${Date.now()}_${String(++serial).padStart(3,'0')}.jpg`;shots.push(new File([b],name,{type:'image/jpeg'}));num();download(b,name)}
+ finally{shooting=false;$('shot').style.opacity=1}};
 $('undo').onclick=()=>{shots.pop();if(cardFrom>shots.length)cardFrom=shots.length;num()};
 $('cancel').onclick=()=>$('camDlg').close();
 let cardFrom=-1,timer;
